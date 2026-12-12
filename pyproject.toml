@@ -1,0 +1,42 @@
+[project]
+name = "dialect-msa"
+version = "0.1.0"
+description = "Arabic dialect-to-MSA rewriting with decoder-only LLMs (MADAR Corpus-6)"
+readme = "README.md"
+requires-python = ">=3.11,<3.13"
+dependencies = [
+    "torch>=2.13",
+    "transformers>=5.16",
+    "peft>=0.22",
+    "trl>=1.20",
+    "accelerate>=1.16",
+    "bitsandbytes>=0.50",
+    "datasets>=5.2",
+    "pandas>=3.0",
+    "sacrebleu>=2.6",
+    "bert-score>=0.3.13",
+    "matplotlib>=3.11.2",
+]
+
+[dependency-groups]
+dev = [
+    "ipykernel",
+    "pytest",
+]
+
+# CUDA 13 build of torch (driver 615 on the RTX 4050)
+[tool.uv.sources]
+torch = { index = "pytorch-cu130" }
+
+[[tool.uv.index]]
+name = "pytorch-cu130"
+url = "https://download.pytorch.org/whl/cu130"
+explicit = true
+
+# Make src/dialect_msa importable everywhere (notebooks, scripts) as `import dialect_msa`
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/dialect_msa"]
