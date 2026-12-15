@@ -23,7 +23,8 @@ def build_messages(city: str, source: str) -> list[dict[str, str]]:
     ]
 
 
-def build_prompt(tokenizer, city: str, source: str) -> str:
+def build_prompt(tokenizer, city: str, source: str, *, enable_thinking: bool | None = None) -> str:
     """Full prompt text in the model's own chat template, ready for generation."""
     messages = build_messages(city, source)
-    return tokenizer.apply_chat_template(messages, tokenize=False, add_generation_prompt=True)
+    options = {} if enable_thinking is None else {"enable_thinking": enable_thinking}
+    return tokenizer.apply_chat_template(messages, tokenize=False, add_generation_prompt=True, **options)
