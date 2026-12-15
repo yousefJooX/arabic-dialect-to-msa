@@ -1,15 +1,22 @@
 """Clean raw model outputs: strip the wrapping, never edit the translation itself.
 
-Pipeline (clean_output): first_content_line -> strip_prefix -> strip_quotes
+Pipeline: skip metadata, unwrap outer quotes, strip a known label, unwrap the sentence.
 """
 
-PREFIXES = ["الجملة بالفصحى:", "الفصحى:", "الترجمة:", "MSA:"]
+import re
+
+MSA_LABELS = ("الجملة بالفصحى:", "الجُملة بالفصحى:", "الجملة في الفصحى:", "الفصحى:", "الترجمة:", "MSA:")
+PREFIXES = [
+    *MSA_LABELS, "الجملة:",
+    "حوّل الجملة من اللهجة العربية إلى الفصحى:",
+]
+DIALECT_HEADER = re.compile(r"اللهجة\s*:\s*(?:القاهرة|بيروت|تونس|الدوحة|الرباط)")
 QUOTE_PAIRS = [('"', '"'), ("«", "»"), ("“", "”")]
 INTRO_END = ":"
 
 
 def first_content_line(text: str) -> str:
-    """Step 1: first non-empty line that is not an intro such as 'إليك الترجمة:'.
+    """Prefer an explicitly labelled answer over an echoed prompt, else take the first content line.
 
     Examples:
         input:  "  يدرس الطلاب ."
@@ -24,11 +31,16 @@ def first_content_line(text: str) -> str:
         input:  "\\n  \\n"
         output: ""
     """
-    for line in text.splitlines():
-        line = line.strip()
+    lines = [line.strip() for line in text.splitlines()]
+    for index, line in enumerate(lines):
+        if line.startswith(MSA_LABELS):
+            # A standalone label introduces the following line.
+            lines = lines[index:]
+            break
+    for line in lines:
         if not line:
             continue
-        if line.endswith(INTRO_END):
+        if line.endswith(INTRO_END) or DIALECT_HEADER.fullmatch(line):
             continue
         return line
     return ""
@@ -85,7 +97,7 @@ def clean_output(raw: str) -> str:
         input:  ""
         output: ""                                   (counted later by is_invalid)
     """
-    line = first_content_line(raw)
+    line = strip_quotes(first_content_line(raw))
     line = strip_prefix(line)
     line = strip_quotes(line)
     return line
