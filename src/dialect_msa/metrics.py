@@ -1,6 +1,7 @@
 """Evaluation metrics for dialect-to-MSA rewriting."""
 
 import re
+from functools import lru_cache
 
 import bert_score
 import pandas as pd
@@ -38,6 +39,7 @@ def signatures() -> dict[str, str]:
 
 MIN_WORDS_FOR_REPEAT = 6
 MIN_UNIQUE_RATIO = 0.5
+ARABIC_LETTER = re.compile(r"[ء-غف-ي]")  # U+0621–U+063A and U+0641–U+064A: no tatweel, diacritics or digits
 
 
 def copy_rate(sources: list[str], hypotheses: list[str]) -> float:
@@ -54,19 +56,44 @@ def copy_rate(sources: list[str], hypotheses: list[str]) -> float:
     return round(100 * copies / len(sources), 2)
 
 
-def is_invalid(hypothesis: str) -> bool:
-    """Empty output, or a long output that mostly repeats the same words."""
+def invalid_reason(hypothesis: str) -> str | None:
+    """Why an output is invalid, or None if it is valid. Checks the script only, not dialect vs MSA.
+
+    Examples:
+        input:  ""
+        output: "empty"
+
+        input:  "Can you help me?"
+        output: "no_arabic_letters"
+
+        input:  "نعم نعم نعم نعم نعم نعم"
+        output: "repetitive"                         (6 words, 1 unique -> 0.17 < 0.5)
+
+        input:  "هل يقبل هذا الفندق Visa؟"
+        output: None                                 (mixed text is allowed)
+
+        input:  "أهلا أهلا أهلا"
+        output: None                                 (under 6 words -> repetition not checked)
+    """
     words = hypothesis.split()
     if not words:
-        return True
-    if len(words) < MIN_WORDS_FOR_REPEAT:
-        return False
-    unique_ratio = len(set(words)) / len(words)
-    return unique_ratio < MIN_UNIQUE_RATIO
+        return "empty"
+    if not ARABIC_LETTER.search(hypothesis):
+        return "no_arabic_letters"
+    if len(words) >= MIN_WORDS_FOR_REPEAT:
+        unique_ratio = len(set(words)) / len(words)
+        if unique_ratio < MIN_UNIQUE_RATIO:
+            return "repetitive"
+    return None
+
+
+def is_invalid(hypothesis: str) -> bool:
+    """An invalid reply stays in the denominator of every metric."""
+    return invalid_reason(hypothesis) is not None
 
 
 def invalid_rate(hypotheses: list[str]) -> float:
-    """Percent of outputs that are empty or degenerate (repetitive)."""
+    """Percent empty, without Arabic letters, or repetitive."""
     if not hypotheses:
         raise ValueError("invalid_rate needs at least one sentence")
 
@@ -101,18 +128,18 @@ BERTSCORE_MODEL = "bert-base-multilingual-cased"
 BERTSCORE_LAYER = 9
 
 
+@lru_cache(maxsize=1)
+def _scorer():
+    """Reuse the same encoder across cities and systems during evaluation."""
+    return bert_score.BERTScorer(model_type=BERTSCORE_MODEL, num_layers=BERTSCORE_LAYER)
+
+
 def bertscore(hypotheses: list[str], references: list[str]) -> float:
     """Mean BERTScore F1 with a multilingual encoder (no baseline rescaling for Arabic)."""
     if len(hypotheses) != len(references):
         raise ValueError(f"{len(hypotheses)} hypotheses but {len(references)} references")
 
-    _, _, f1 = bert_score.score(
-        hypotheses,
-        references,
-        model_type=BERTSCORE_MODEL,
-        num_layers=BERTSCORE_LAYER,
-        verbose=False,
-    )
+    _, _, f1 = _scorer().score(hypotheses, references, verbose=False)
     return round(f1.mean().item() * 100, 2)
 
 
