@@ -24,7 +24,17 @@ def build_messages(city: str, source: str) -> list[dict[str, str]]:
 
 
 def build_prompt(tokenizer, city: str, source: str, *, enable_thinking: bool | None = None) -> str:
-    """Full prompt text in the model's own chat template, ready for generation."""
+    """Full prompt text in the model's own chat template, ready for generation.
+
+    enable_thinking=None  keeps the template default (Qwen3-4B-Instruct-2507 has no thinking mode).
+    enable_thinking=False turns thinking off for the Qwen3 hybrid models (8B, 14B, 32B).
+    """
     messages = build_messages(city, source)
-    options = {} if enable_thinking is None else {"enable_thinking": enable_thinking}
-    return tokenizer.apply_chat_template(messages, tokenize=False, add_generation_prompt=True, **options)
+    if enable_thinking is None:
+        return tokenizer.apply_chat_template(messages, tokenize=False, add_generation_prompt=True)
+    return tokenizer.apply_chat_template(
+        messages,
+        tokenize=False,
+        add_generation_prompt=True,
+        enable_thinking=enable_thinking,
+    )

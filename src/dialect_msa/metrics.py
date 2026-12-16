@@ -39,7 +39,7 @@ def signatures() -> dict[str, str]:
 
 MIN_WORDS_FOR_REPEAT = 6
 MIN_UNIQUE_RATIO = 0.5
-ARABIC_LETTER = re.compile(r"[ء-غف-ي]")
+ARABIC_LETTER = re.compile(r"[ء-غف-ي]")  # U+0621–U+063A and U+0641–U+064A: no tatweel, diacritics or digits
 
 
 def copy_rate(sources: list[str], hypotheses: list[str]) -> float:
@@ -57,14 +57,33 @@ def copy_rate(sources: list[str], hypotheses: list[str]) -> float:
 
 
 def invalid_reason(hypothesis: str) -> str | None:
-    """Flag missing Arabic script, not dialect quality. Mixed names are allowed."""
+    """Why an output is invalid, or None if it is valid. Checks the script only, not dialect vs MSA.
+
+    Examples:
+        input:  ""
+        output: "empty"
+
+        input:  "Can you help me?"
+        output: "no_arabic_letters"
+
+        input:  "نعم نعم نعم نعم نعم نعم"
+        output: "repetitive"                         (6 words, 1 unique -> 0.17 < 0.5)
+
+        input:  "هل يقبل هذا الفندق Visa؟"
+        output: None                                 (mixed text is allowed)
+
+        input:  "أهلا أهلا أهلا"
+        output: None                                 (under 6 words -> repetition not checked)
+    """
     words = hypothesis.split()
     if not words:
         return "empty"
     if not ARABIC_LETTER.search(hypothesis):
         return "no_arabic_letters"
-    if len(words) >= MIN_WORDS_FOR_REPEAT and len(set(words)) / len(words) < MIN_UNIQUE_RATIO:
-        return "repetitive"
+    if len(words) >= MIN_WORDS_FOR_REPEAT:
+        unique_ratio = len(set(words)) / len(words)
+        if unique_ratio < MIN_UNIQUE_RATIO:
+            return "repetitive"
     return None
 
 

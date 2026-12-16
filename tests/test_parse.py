@@ -1,20 +1,37 @@
 import pytest
 
 from dialect_msa.parse import (
+    answer_line,
     changed_rate,
     clean_all,
     clean_output,
-    first_content_line,
+    is_metadata,
     strip_prefix,
     strip_quotes,
 )
 
-FIRST_LINE_CASES = [
-    # input                                  expected
-    ("  يدرس الطلاب .",                       "يدرس الطلاب ."),
-    ("إليك الترجمة:\nيدرس الطلاب .",          "يدرس الطلاب ."),
-    ("يدرس الطلاب .\n\nملاحظة: شرح.",         "يدرس الطلاب ."),
-    ("\n  \n",                                ""),
+ANSWER_LINE_CASES = [
+    # input                                          expected
+    ("  يدرس الطلاب .",                               "يدرس الطلاب ."),
+    ("إليك الترجمة:\nيدرس الطلاب .",                  "يدرس الطلاب ."),
+    ("يدرس الطلاب .\n\nملاحظة: شرح.",                 "يدرس الطلاب ."),
+    ("\n  \n",                                        ""),
+    ("أنا ماشي\nالجملة في الفصحى:\nسأغادر .",          "سأغادر ."),
+    ("سأغادر .\nالفصحى: لغة العرب .",                  "سأغادر ."),
+    ("سأغادر .\nالترجمة: شرح الكلمات .",               "سأغادر ."),
+]
+
+METADATA_CASES = [
+    # line                    expected
+    ("",                      True),
+    ("إليك الترجمة:",          True),
+    ("اللهجة: القاهرة",        True),
+    ("اللهجة: بيروت",          True),
+    ("اللهجة: الدوحة",         True),
+    ("اللهجة: تونس",           True),
+    ("اللهجة :الرباط",         True),
+    ("اللهجة: القاهرة جميلة.", False),
+    ("يدرس الطلاب .",          False),
 ]
 
 PREFIX_CASES = [
@@ -29,6 +46,10 @@ QUOTE_CASES = [
     ('"يدرس الطلاب ."',                       "يدرس الطلاب ."),
     ("«يدرس الطلاب .»",                       "يدرس الطلاب ."),
     ('قال "مرحبًا" ثم ذهب .',                 'قال "مرحبًا" ثم ذهب .'),
+    ("**يدرس الطلاب .**",                     "يدرس الطلاب ."),
+    ("يدرس **الطلاب** .",                     "يدرس **الطلاب** ."),
+    ('"',                                     '"'),
+    ("**",                                    "**"),
 ]
 
 CLEAN_CASES = [
@@ -38,9 +59,14 @@ CLEAN_CASES = [
 ]
 
 
-@pytest.mark.parametrize("text, expected", FIRST_LINE_CASES)
-def test_first_content_line(text, expected):
-    assert first_content_line(text) == expected
+@pytest.mark.parametrize("text, expected", ANSWER_LINE_CASES)
+def test_answer_line(text, expected):
+    assert answer_line(text) == expected
+
+
+@pytest.mark.parametrize("line, expected", METADATA_CASES)
+def test_is_metadata(line, expected):
+    assert is_metadata(line) == expected
 
 
 @pytest.mark.parametrize("line, expected", PREFIX_CASES)
@@ -77,6 +103,7 @@ def test_changed_rate_empty_raises():
     with pytest.raises(ValueError):
         changed_rate([], [])
 
+
 @pytest.mark.parametrize("raw, expected", [
     ("اللهجة: القاهرة  \nالجملة: أريد المغادرة.", "أريد المغادرة."),
     ("اللهجة: بيروت", ""),
@@ -87,6 +114,8 @@ def test_changed_rate_empty_raises():
     ("الجملة في الفصحى: أريد المغادرة.", "أريد المغادرة."),
     ("الجملة: أنا ماشي\nالجملة بالفصحى: سأغادر.", "سأغادر."),
     ("أنا ماشي\nالجملة في الفصحى:\nسأغادر.", "سأغادر."),
+    ("سأغادر.\nالفصحى: لغة العرب.", "سأغادر."),
+    ("بالطبع. إليك الجملة في الفصحى:\n\n**سأغادر غدًا.**", "سأغادر غدًا."),
 ])
 def test_clean_wrapping(raw, expected):
     assert clean_output(raw) == expected

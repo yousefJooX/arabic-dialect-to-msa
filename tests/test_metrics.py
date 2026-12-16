@@ -11,6 +11,8 @@ from dialect_msa.metrics import copy_rate, invalid_rate, invalid_reason, is_inva
     ("نعم نعم نعم نعم نعم نعم", "repetitive"),
     ("هل يقبل هذا الفندق Visa؟", None),
     ("أهلاً!", None),
+    ("أهلا أهلا أهلا", None),
+    ("نعم نعم نعم لا لا شكرا", None),
 ])
 def test_invalid_reason(text, expected):
     assert invalid_reason(text) == expected
