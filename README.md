@@ -5,40 +5,44 @@ Fine-tuning a decoder-only LLM to rewrite sentences from five Arabic city dialec
 ![Python](https://img.shields.io/badge/python-3.11-blue)
 ![Transformers](https://img.shields.io/badge/transformers-5.27-orange)
 ![PEFT](https://img.shields.io/badge/PEFT-LoRA-green)
-![Status](https://img.shields.io/badge/status-dev%20results%20ready%2C%20test%20pending-yellow)
+![Status](https://img.shields.io/badge/status-test%20results%20ready-brightgreen)
 
 > Final project for the NLP course at Helwan National University (2026/2027).
 
 ## Key result
 
-On the official MADAR dev split (5 cities × 1,000 sentences), **Qwen3-4B-Instruct with SFT-LoRA reaches 39.26 chrF++**:
+On the held-out MADAR **test** split (5 cities × 2,000 sentences, one run), **Qwen3-4B-Instruct with SFT-LoRA reaches 39.49 chrF++**:
 
-- **+13.6** over the same model zero-shot (25.66).
-- **+10.2** over a zero-shot model 8× larger, Qwen3-32B (29.10).
-- It almost never copies the input (0.04%) and produces no invalid outputs.
+- **+14.1** over the same model zero-shot (25.36).
+- **+17.8** over copying the input unchanged (21.74).
+- It almost never copies the input (0.01%), and 0.05% of its outputs are invalid.
 
-| System | BLEU | chrF++ | BERTScore F1 | Copy % | Invalid % |
+| System (test, 10,000 pairs) | BLEU | chrF++ | BERTScore F1 | Copy % | Invalid % |
 |---|---:|---:|---:|---:|---:|
-| E0 · Identity (output = input) | 2.46 | 21.88 | 76.69 | 100 | 0 |
-| E1 · Qwen3-4B-Instruct, zero-shot | 4.56 | 25.66 | 79.52 | 7.20 | 0.02 |
-| E1 · Qwen3-32B (NF4), zero-shot | 6.72 | 29.10 | 81.05 | 1.92 | 0 |
-| **E2 · Qwen3-4B-Instruct + SFT-LoRA** | **17.66** | **39.26** | **84.57** | **0.04** | **0** |
+| E0 · Identity (output = input) | 2.82 | 21.74 | 76.64 | 100 | 0.01 |
+| E1 · Qwen3-4B-Instruct, zero-shot | 4.75 | 25.36 | 79.24 | 7.81 | 0.03 |
+| **E2 · Qwen3-4B-Instruct + SFT-LoRA** | **18.35** | **39.49** | **84.50** | **0.01** | **0.05** |
 
-chrF++ per dialect:
+chrF++ per dialect (test):
 
 | | Cairo | Beirut | Doha | Tunis | Rabat |
 |---|---:|---:|---:|---:|---:|
-| E0 · Identity | 24.83 | 21.11 | 24.72 | 18.07 | 20.69 |
-| E1 · 4B zero-shot | 30.42 | 25.22 | 29.27 | 20.17 | 23.22 |
-| E1 · 32B zero-shot | 34.28 | 28.76 | 32.36 | 23.12 | 27.00 |
-| **E2 · 4B + SFT-LoRA** | **40.84** | **39.81** | **41.51** | **36.53** | **37.62** |
+| E0 · Identity | 24.39 | 20.59 | 24.60 | 18.18 | 20.93 |
+| E1 · 4B zero-shot | 30.10 | 24.64 | 28.75 | 20.00 | 23.30 |
+| **E2 · 4B + SFT-LoRA** | **41.31** | **39.48** | **41.62** | **36.63** | **38.40** |
 
-<p align="center"><img src="assets/figures/fig1_results.svg" alt="Figure 1: chrF++ per dialect for the four systems" width="100%"></p>
+<p align="center"><img src="assets/figures/fig1_results.svg" alt="Figure 1: chrF++ per dialect on the test split for E0, E1 and E2" width="100%"></p>
 
-Fine-tuning helps the hardest dialects most: Tunis gains +16.4 chrF++ over 4B zero-shot. The gap between the best and the worst city shrinks from about 10 points to 5.
+Fine-tuning helps the hardest dialects most: Tunis gains +16.6 chrF++ over 4B zero-shot. The gap between the best and the worst city shrinks from about 10 points to 5. The test score (39.49) matches the dev score (39.26), so choosing the epoch on dev did not inflate the result.
 
-> [!NOTE]
-> These are **dev** scores. Dev was also used to pick the training epoch, so E2's dev score is slightly optimistic. Final numbers will come from a single run on the held-out test split (10,000 pairs).
+**Dev split** (5 × 1,000; also used to pick the epoch). It includes a zero-shot model 8× larger, which was run on dev only:
+
+| System (dev, 5,000 pairs) | BLEU | chrF++ | BERTScore F1 | Copy % | Invalid % |
+|---|---:|---:|---:|---:|---:|
+| E0 · Identity | 2.46 | 21.88 | 76.69 | 100 | 0 |
+| E1 · Qwen3-4B-Instruct, zero-shot | 4.56 | 25.66 | 79.52 | 7.20 | 0.02 |
+| E1 · Qwen3-32B (NF4), zero-shot | 6.72 | 29.10 | 81.05 | 1.92 | 0 |
+| **E2 · Qwen3-4B-Instruct + SFT-LoRA** | **17.66** | **39.26** | **84.57** | **0.04** | **0** |
 
 ## The task
 
@@ -93,6 +97,33 @@ Signatures:
 - BLEU `nrefs:1|case:mixed|eff:no|tok:13a|smooth:exp|version:2.6.0`
 - chrF++ `nrefs:1|case:mixed|eff:yes|nc:6|nw:2|space:no|version:2.6.0`
 
+## Error analysis
+
+`scripts/error_analysis.py` compares E1 and E2 sentence by sentence on the test split. The patterns below also appear on dev.
+
+| Finding (test) | E1 zero-shot | E2 SFT-LoRA |
+|---|---:|---:|
+| Output words copied from the dialect input that are dialect-only¹ | 14.25% | 0.63% |
+| Output length / reference length | 0.76 | 0.99 |
+| Reference words recovered: word seen 50+ times in training | 31.3% | 59.9% |
+| Reference words recovered: word never seen in training | 11.1% | 9.0% |
+| Sentence chrF++ when the input has a word never seen in training | 24.5 | 35.1 (vs 42.3 without) |
+| Sentence chrF++ when the input is already close to MSA (identity chrF++ ≥ 60, n = 228) | 70.4 | 68.5 |
+| Sentences where E2 beats / ties / loses to E1 (±1 chrF++) | | 75.5% / 6.8% / 17.7% |
+| Outputs with foreign-script letters not in the input | 0.6% | 0.27% |
+
+¹ Words seen in training inputs but never in training references. For E2 this is an upper bound: most of its remaining hits are MSA words that are simply missing from the training references.
+
+<p align="center"><img src="assets/figures/fig5_errors.svg" alt="Figure 5: reference-word recall by training frequency, and sentence chrF++ by input closeness to MSA" width="100%"></p>
+
+- **Dialect residue is solved, meaning drift is not.** Zero-shot leaves about one dialect word in seven (worst in Tunis and Rabat). E2 removes almost all of them, but for words it never saw in training it recovers fewer reference words than zero-shot, and it substitutes a frequent training word instead.
+- **Over-rewriting.** When the input is already almost MSA, zero-shot keeps it and wins. E2 rewrites it into MADAR's style anyway.
+- **Valid paraphrases are penalised.** Many of E2's losses are correct MSA in different words (for example *half an hour* → *thirty minutes*), which a single-reference metric counts as errors.
+- **Noisy references.** On the 86 pairs with a suspicious length ratio (> 3 or < 1/3), both systems score far lower (E1 9.2, E2 16.6).
+- **Quote escaping.** The 75 test references with MADAR's CSV escaping (`""`) score lower for E2 (31.2 vs 39.8 otherwise). This changes macro chrF++ by at most 0.05, so the text is scored as it is.
+- **Overlap with training.** The 144 test inputs that also appear in train score only slightly higher (E2 41.9 vs 39.7).
+- **Short inputs** are not systematically worse; the occasional hallucinations on 1–3 word inputs are isolated cases.
+
 ## Repository structure
 
 ```
@@ -101,22 +132,26 @@ Signatures:
 │   ├── generate.py      batched greedy generation, identical for every system
 │   ├── parse.py         output cleaning that never edits the translation
 │   ├── metrics.py       BLEU, chrF++, BERTScore, copy and invalid rates, per-city tables
+│   ├── predict.py       generation only (zero-shot or with an adapter), saves raw + parsed outputs
 │   └── sft_data.py      tokenization with response-only labels, padding
 ├── notebooks/
 │   ├── 01_eda.ipynb                 data preparation, official splits, leakage check, EDA
 │   ├── 02_identity_baseline.ipynb   E0
 │   ├── 04_lora_from_scratch.ipynb   LoRA implemented from scratch on random tensors
 │   ├── 05_smoke_test.ipynb          Qwen3-0.6B pipeline check on a Kaggle T4
-│   └── 06_sft_e2.ipynb              E2 training + per-epoch dev scoring
+│   ├── 06_sft_e2.ipynb              E2 training + per-epoch dev scoring
+│   └── 07_test_eval.ipynb           E1 and E2 on the test split (Kaggle, 2 × T4 in parallel)
 ├── scripts/
 │   ├── eval_adapter.py              score a saved adapter with the same decoding
 │   ├── runpod_setup.sh              pinned environment on a fresh GPU pod
 │   ├── runpod_run.sh                headless notebook run (papermill) with auto-stop
 │   ├── runpod_eval.sh               preflight on 20 rows, then the full evaluation
-│   └── build_kaggle_kernel.py       bundle the package into a private Kaggle kernel
+│   ├── build_kaggle_kernel.py       bundle the package into a private Kaggle kernel
+│   ├── score_test.py                test scores for E0, E1, E2 + a 500-row dev reproduction check
+│   └── error_analysis.py            residue, rare words, over-rewriting, noisy refs (aggregates only)
 ├── tests/                           prompts, parser, metrics, SFT labels (66 tests)
 ├── results/                         aggregate scores only (no dataset sentences)
-├── assets/figures/                  figures 1–4 (SVG + PNG)
+├── assets/figures/                  figures 1–5 (SVG + PNG)
 └── data/                            not tracked (see Data access)
 ```
 
@@ -148,22 +183,36 @@ python scripts/eval_adapter.py --adapter path/to/adapter_epoch1 --out results/e2
 python scripts/eval_adapter.py --adapter path/to/adapter_epoch1 --out results/e2_eval                     # full dev
 ```
 
+**6. Test set** (one run). Upload the adapter as a private Kaggle dataset, then:
+
+```bash
+python scripts/build_kaggle_kernel.py notebooks/07_test_eval.ipynb madar-test-eval "MADAR Test Eval" \
+    --extra-dataset <user>/madar-e2-adapter-epoch1
+kaggle kernels push -p kaggle/madar-test-eval          # generation: about 50 min on 2 × T4
+python scripts/score_test.py                           # scores + dev reproduction check
+python scripts/error_analysis.py --split test
+```
+
+The test run used fp16 on a T4, while E2's dev scores came from bf16 on an A40. On the same 500 dev rows, 87% of E2 outputs are identical across the two setups, with the same chrF++ (38.27 vs 38.02). For E1 (fp16 in both), 99.2% are identical.
+
 ## Roadmap
 
 - [x] Official splits, leakage check, EDA
 - [x] E0 identity and E1 zero-shot baselines (4B and 32B)
 - [x] E2 SFT-LoRA on dev
-- [ ] Test-set evaluation of E0, E1 and E2 (one run, identical decoding)
+- [x] Test-set evaluation of E0, E1 and E2 (one run, identical decoding)
 - [ ] Human evaluation of 100 outputs, plus an LLM-as-judge validated against it (Cohen's κ)
 - [ ] Jais-2-8B with the same pipeline (Arabic-centric vs multilingual)
 - [ ] Leave-one-dialect-out: generalisation to an unseen dialect
-- [ ] Error analysis and final report
+- [x] Error analysis
+- [ ] Final report
 
 ## Known limitations
 
-- **Rare words:** when the model does not know a rare dialect word, it can confidently substitute a wrong MSA word. Copying is no longer the main failure; meaning drift is.
+- **Rare words:** when the model does not know a rare dialect word, it can confidently substitute a wrong MSA word (see Error analysis). Copying is no longer the main failure; meaning drift is.
+- **Single reference:** chrF++ against one reference penalises valid paraphrases.
 - **Noisy references:** some MADAR references do not match their source sentence, which lowers every system's score equally.
-- **Quote escaping:** about 0.8% of pairs keep MADAR's CSV quote escaping (`""`), which the fine-tuned model reproduces. This will be handled before the test evaluation.
+- **Quote escaping:** about 0.8% of pairs keep MADAR's CSV quote escaping (`""`), which the fine-tuned model reproduces. Unescaping would change macro chrF++ by at most 0.05, so all scores use the text as it is.
 - **Contamination:** MADAR has been public since 2018, so it may be part of the base models' pretraining data.
 
 ## Data access
