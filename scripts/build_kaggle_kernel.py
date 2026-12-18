@@ -42,6 +42,8 @@ def main() -> None:
     parser.add_argument("notebook", type=Path)
     parser.add_argument("slug")
     parser.add_argument("title")
+    parser.add_argument("--extra-dataset", action="append", default=[],
+                        help="another private dataset to mount, e.g. joox1113/madar-e2-adapter-epoch1")
     args = parser.parse_args()
 
     notebook = json.loads(args.notebook.read_text(encoding="utf-8"))
@@ -62,7 +64,7 @@ def main() -> None:
         "enable_gpu": True,
         "enable_tpu": False,
         "enable_internet": True,
-        "dataset_sources": [DATASET],
+        "dataset_sources": [DATASET] + args.extra_dataset,
         "kernel_sources": [],
         "competition_sources": [],
         "model_sources": [],
