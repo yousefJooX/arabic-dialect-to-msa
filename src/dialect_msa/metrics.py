@@ -139,8 +139,13 @@ def bertscore(hypotheses: list[str], references: list[str]) -> float:
     if len(hypotheses) != len(references):
         raise ValueError(f"{len(hypotheses)} hypotheses but {len(references)} references")
 
-    _, _, f1 = _scorer().score(hypotheses, references, verbose=False)
-    return round(f1.mean().item() * 100, 2)
+    # An empty hypothesis gets F1 = 0. bert-score 0.3.13 crashes on empty strings
+    # under transformers 5 (it calls a tokenizer method that no longer exists).
+    kept = [i for i, hyp in enumerate(hypotheses) if hyp.strip()]
+    if not kept:
+        return 0.0
+    _, _, f1 = _scorer().score([hypotheses[i] for i in kept], [references[i] for i in kept], verbose=False)
+    return round(f1.sum().item() / len(hypotheses) * 100, 2)
 
 
 # --- Per-city evaluation ------------------------------------------------------
