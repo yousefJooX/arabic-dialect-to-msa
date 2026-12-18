@@ -1,0 +1,17 @@
+{
+  "model": "Qwen/Qwen3-4B-Instruct-2507",
+  "adapter": "/workspace/e2_full/adapter_epoch1",
+  "label": "epoch1",
+  "rows": 5000,
+  "generation_seconds": 292.6,
+  "hit_max_tokens_pct": 0.0,
+  "macro": {
+    "bleu": 17.66,
+    "chrf++": 39.26,
+    "bleu_norm": 16.52,
+    "chrf++_norm": 39.64,
+    "bertscore_f1": 84.57,
+    "copy_%": 0.04,
+    "invalid_%": 0.0
+  }
+}
