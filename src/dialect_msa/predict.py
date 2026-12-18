@@ -30,8 +30,9 @@ SEED = 42
 PROGRESS_EVERY = 1000
 
 
-def load_rows(path: Path, rows_per_city: int) -> pd.DataFrame:
+def load_rows(path: Path, rows_per_city: int, cities: list[str] | None = None) -> pd.DataFrame:
     """All rows of a processed split, or a per-city sample (seed 42) for a quick check.
+    cities keeps only those cities (to split one split across two GPUs).
 
     Examples:
         input:  test.jsonl, rows_per_city=0
@@ -43,6 +44,11 @@ def load_rows(path: Path, rows_per_city: int) -> pd.DataFrame:
     rows = pd.read_json(path, lines=True, dtype=False)
     if rows.duplicated(["city", "id"]).any():
         raise ValueError(f"{path} has duplicate (city, id) keys")
+    if cities:
+        unknown = set(cities) - set(rows["city"])
+        if unknown:
+            raise ValueError(f"unknown cities {sorted(unknown)}")
+        rows = rows[rows["city"].isin(cities)]
     if rows_per_city:
         rows = rows.groupby("city").sample(n=rows_per_city, random_state=SEED)
     return rows.reset_index(drop=True)
@@ -88,10 +94,11 @@ def main() -> None:
     parser.add_argument("--model", default=MODEL_NAME)
     parser.add_argument("--rows-per-city", type=int, default=0, help="0 = every row")
     parser.add_argument("--batch-size", type=int, default=BATCH_SIZE)
+    parser.add_argument("--cities", default="", help="comma-separated, e.g. RAB,CAI; empty = all")
     args = parser.parse_args()
     args.out.parent.mkdir(parents=True, exist_ok=True)
 
-    rows = load_rows(args.data, args.rows_per_city)
+    rows = load_rows(args.data, args.rows_per_city, [c for c in args.cities.split(",") if c])
     print(f"{args.data.name}: {len(rows)} rows, adapter={args.adapter}", flush=True)
 
     tokenizer, model = load_system(args.model, args.adapter)
@@ -112,6 +119,7 @@ def main() -> None:
         "data": args.data.name,
         "rows": len(rows),
         "rows_per_city": args.rows_per_city,
+        "cities": sorted(rows["city"].unique()),
         "model": args.model,
         "adapter": None if args.adapter is None else str(args.adapter),
         "adapter_sha256": None if args.adapter is None else sha256_of(args.adapter / "adapter_model.safetensors"),

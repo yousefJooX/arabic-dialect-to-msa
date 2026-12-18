@@ -1,0 +1,103 @@
+{
+  "agreement_on_100_e2_outputs": {
+    "rows": 100,
+    "judge_unparsed_scores": 0,
+    "meaning_kappa_quadratic": 0.925,
+    "meaning_kappa_unweighted": 0.657,
+    "acceptable_kappa": 0.899,
+    "dialect_left_kappa": 0.0,
+    "meaning_exact_agreement_%": 75.0,
+    "meaning_within_1_%": 98.0,
+    "mean_meaning": {
+      "joox": 3.65,
+      "judge": 3.58
+    },
+    "dialect_left_%": {
+      "joox": 3.0,
+      "judge": 0.0
+    },
+    "judge_valid": true,
+    "confusion_meaning_human_rows_judge_cols": [
+      [
+        7,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        5,
+        11,
+        1,
+        0,
+        0
+      ],
+      [
+        1,
+        6,
+        12,
+        0,
+        1
+      ],
+      [
+        0,
+        0,
+        4,
+        5,
+        7
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        40
+      ]
+    ]
+  },
+  "judge_comparison": {
+    "e1": {
+      "rows": 200,
+      "mean_meaning": 3.82,
+      "acceptable_%": 61.5,
+      "dialect_left_%": 60.0,
+      "mean_meaning_by_city": {
+        "BEI": 3.92,
+        "CAI": 4.15,
+        "DOH": 3.85,
+        "RAB": 3.48,
+        "TUN": 3.72
+      },
+      "outcome_%": {
+        "faithful_and_msa": 23.5,
+        "faithful_but_dialect": 38.0,
+        "not_faithful": 38.5
+      }
+    },
+    "e2": {
+      "rows": 200,
+      "mean_meaning": 3.8,
+      "acceptable_%": 64.0,
+      "dialect_left_%": 2.5,
+      "mean_meaning_by_city": {
+        "BEI": 3.68,
+        "CAI": 4.03,
+        "DOH": 3.78,
+        "RAB": 3.88,
+        "TUN": 3.68
+      },
+      "outcome_%": {
+        "faithful_and_msa": 62.5,
+        "faithful_but_dialect": 1.5,
+        "not_faithful": 36.0
+      }
+    },
+    "paired_e2_vs_e1": {
+      "sentences": 200,
+      "e2_better_%": 27.0,
+      "tie_%": 44.0,
+      "e1_better_%": 29.0
+    }
+  },
+  "rule": "judge valid if quadratic-weighted kappa on meaning >= 0.6"
+}

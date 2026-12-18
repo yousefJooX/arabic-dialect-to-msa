@@ -1,0 +1,100 @@
+{
+  "held_out": "RAB",
+  "chrf++_test": {
+    "BEI": {
+      "e1_zeroshot": 24.64,
+      "e2_all_cities": 39.48,
+      "lodo_no_rab": 40.97,
+      "lodo_minus_e2": 1.49,
+      "lodo_minus_e1": 16.33
+    },
+    "CAI": {
+      "e1_zeroshot": 30.1,
+      "e2_all_cities": 41.31,
+      "lodo_no_rab": 42.45,
+      "lodo_minus_e2": 1.14,
+      "lodo_minus_e1": 12.35
+    },
+    "DOH": {
+      "e1_zeroshot": 28.75,
+      "e2_all_cities": 41.62,
+      "lodo_no_rab": 42.79,
+      "lodo_minus_e2": 1.17,
+      "lodo_minus_e1": 14.04
+    },
+    "RAB": {
+      "e1_zeroshot": 23.3,
+      "e2_all_cities": 38.4,
+      "lodo_no_rab": 34.31,
+      "lodo_minus_e2": -4.09,
+      "lodo_minus_e1": 11.01
+    },
+    "TUN": {
+      "e1_zeroshot": 20.0,
+      "e2_all_cities": 36.63,
+      "lodo_no_rab": 36.93,
+      "lodo_minus_e2": 0.3,
+      "lodo_minus_e1": 16.93
+    },
+    "macro": {
+      "e1_zeroshot": 25.36,
+      "e2_all_cities": 39.49,
+      "lodo_no_rab": 39.49,
+      "lodo_minus_e2": 0.0,
+      "lodo_minus_e1": 14.13
+    }
+  },
+  "rab_gain_kept_%": 72.9,
+  "seen_cities_mean_lodo_minus_e2": 1.02,
+  "rab_drop_vs_e2_after_seen_city_shift": -5.11,
+  "rab_residue": {
+    "e1_zeroshot": {
+      "residue_words_%": 17.98,
+      "sentences_with_residue_%": 58.0
+    },
+    "e2_all_cities": {
+      "residue_words_%": 0.54,
+      "sentences_with_residue_%": 3.25
+    },
+    "lodo_no_rab": {
+      "residue_words_%": 0.84,
+      "sentences_with_residue_%": 5.35
+    }
+  },
+  "lodo_macro": {
+    "bleu": 17.82,
+    "chrf++": 39.49,
+    "bleu_norm": 16.37,
+    "chrf++_norm": 39.82,
+    "bertscore_f1": 84.25,
+    "copy_%": 0.03,
+    "invalid_%": 0.1
+  },
+  "lodo_rab": {
+    "bleu": 12.99,
+    "chrf++": 34.31,
+    "bleu_norm": 11.61,
+    "chrf++_norm": 34.6,
+    "bertscore_f1": 82.11,
+    "copy_%": 0.0,
+    "invalid_%": 0.15
+  },
+  "training": {
+    "train_rows": 36000,
+    "gpus": 2,
+    "micro_batch": 4,
+    "accumulation": 2,
+    "effective_batch": 16,
+    "steps": 2250,
+    "train_seconds": 3649.0,
+    "tokens_per_second": 750.1,
+    "peak_gpu_memory_gb": 10.69,
+    "lora_dtypes": [
+      "torch.float32"
+    ]
+  },
+  "signatures": {
+    "bleu": "nrefs:1|case:mixed|eff:no|tok:13a|smooth:exp|version:2.6.0",
+    "chrf++": "nrefs:1|case:mixed|eff:yes|nc:6|nw:2|space:no|version:2.6.0"
+  }
+}
