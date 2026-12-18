@@ -1,0 +1,143 @@
+# Hayagriva bibliography for report.typ (titles verbatim so the style keeps acronyms as written).
+
+bouamor2018madar:
+  type: article
+  title: { value: "The MADAR Arabic Dialect Corpus and Lexicon", verbatim: true }
+  author: ["Bouamor, Houda", "Habash, Nizar", "Salameh, Mohammad", "Zaghouani, Wajdi", "Rambow, Owen",
+           "Abdulrahim, Dana", "Obeid, Ossama", "Khalifa, Salam", "Eryani, Fadhl", "Erdmann, Alexander",
+           "Oflazer, Kemal"]
+  date: 2018
+  parent:
+    type: proceedings
+    title: { value: "Proceedings of the Eleventh International Conference on Language Resources and Evaluation (LREC 2018)", verbatim: true }
+    location: Miyazaki, Japan
+
+abdulmageed2024nadi:
+  type: article
+  title: { value: "NADI 2024: The Fifth Nuanced Arabic Dialect Identification Shared Task", verbatim: true }
+  author: ["Abdul-Mageed, Muhammad", "Keleg, Amr", "Elmadany, AbdelRahim", "Zhang, Chiyu", "Hamed, Injy",
+           "Magdy, Walid", "Bouamor, Houda", "Habash, Nizar"]
+  date: 2024
+  page-range: 709-728
+  parent:
+    type: proceedings
+    title: { value: "Proceedings of the Second Arabic Natural Language Processing Conference (ArabicNLP 2024)", verbatim: true }
+
+atwany2024osact:
+  type: article
+  title: { value: "OSACT 2024 Task 2: Arabic Dialect to MSA Translation", verbatim: true }
+  author: ["Atwany, Hanin", "Rabih, Nour", "Mohammed, Ibrahim", "Waheed, Abdul", "Raj, Bhiksha"]
+  date: 2024
+  page-range: 98-103
+  parent:
+    type: proceedings
+    title: { value: "Proceedings of the 6th Workshop on Open-Source Arabic Corpora and Processing Tools (OSACT 2024)", verbatim: true }
+
+alabdullah2025advancing:
+  type: article
+  title: { value: "Advancing Dialectal Arabic to Modern Standard Arabic Machine Translation", verbatim: true }
+  author: ["Alabdullah, Abdullah", "Han, Lifeng", "Lin, Chenghua"]
+  date: 2025
+  serial-number: { arxiv: "2507.20301" }
+  url: https://arxiv.org/abs/2507.20301
+  parent:
+    type: repository
+    title: arXiv
+
+qwen3:
+  type: article
+  title: { value: "Qwen3 Technical Report", verbatim: true }
+  author: ["Qwen Team"]
+  date: 2025
+  url: https://arxiv.org/abs/2505.09388
+  parent:
+    type: repository
+    title: arXiv
+
+hu2022lora:
+  type: article
+  title: { value: "LoRA: Low-Rank Adaptation of Large Language Models", verbatim: true }
+  author: ["Hu, Edward J.", "Shen, Yelong", "Wallis, Phillip", "Allen-Zhu, Zeyuan", "Li, Yuanzhi",
+           "Wang, Shean", "Wang, Lu", "Chen, Weizhu"]
+  date: 2022
+  parent:
+    type: proceedings
+    title: { value: "International Conference on Learning Representations (ICLR)", verbatim: true }
+
+dettmers2023qlora:
+  type: article
+  title: { value: "QLoRA: Efficient Finetuning of Quantized LLMs", verbatim: true }
+  author: ["Dettmers, Tim", "Pagnoni, Artidoro", "Holtzman, Ari", "Zettlemoyer, Luke"]
+  date: 2023
+  parent:
+    type: proceedings
+    title: { value: "Advances in Neural Information Processing Systems (NeurIPS)", verbatim: true }
+
+papineni2002bleu:
+  type: article
+  title: { value: "BLEU: a Method for Automatic Evaluation of Machine Translation", verbatim: true }
+  author: ["Papineni, Kishore", "Roukos, Salim", "Ward, Todd", "Zhu, Wei-Jing"]
+  date: 2002
+  page-range: 311-318
+  parent:
+    type: proceedings
+    title: { value: "Proceedings of the 40th Annual Meeting of the Association for Computational Linguistics", verbatim: true }
+
+popovic2017chrf:
+  type: article
+  title: { value: "chrF++: words helping character n-grams", verbatim: true }
+  author: ["Popović, Maja"]
+  date: 2017
+  page-range: 612-618
+  parent:
+    type: proceedings
+    title: { value: "Proceedings of the Second Conference on Machine Translation (WMT)", verbatim: true }
+
+post2018sacrebleu:
+  type: article
+  title: { value: "A Call for Clarity in Reporting BLEU Scores", verbatim: true }
+  author: ["Post, Matt"]
+  date: 2018
+  page-range: 186-191
+  parent:
+    type: proceedings
+    title: { value: "Proceedings of the Third Conference on Machine Translation (WMT)", verbatim: true }
+
+zhang2020bertscore:
+  type: article
+  title: { value: "BERTScore: Evaluating Text Generation with BERT", verbatim: true }
+  author: ["Zhang, Tianyi", "Kishore, Varsha", "Wu, Felix", "Weinberger, Kilian Q.", "Artzi, Yoav"]
+  date: 2020
+  parent:
+    type: proceedings
+    title: { value: "International Conference on Learning Representations (ICLR)", verbatim: true }
+
+zheng2023judge:
+  type: article
+  title: { value: "Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena", verbatim: true }
+  author: ["Zheng, Lianmin", "Chiang, Wei-Lin", "Sheng, Ying", "Zhuang, Siyuan", "Wu, Zhanghao",
+           "Zhuang, Yonghao", "Lin, Zi", "Li, Zhuohan", "Li, Dacheng", "Xing, Eric P.", "Zhang, Hao",
+           "Gonzalez, Joseph E.", "Stoica, Ion"]
+  date: 2023
+  parent:
+    type: proceedings
+    title: { value: "Advances in Neural Information Processing Systems (NeurIPS), Datasets and Benchmarks Track", verbatim: true }
+
+cohen1968weighted:
+  type: article
+  title: { value: "Weighted kappa: Nominal scale agreement provision for scaled disagreement or partial credit", verbatim: true }
+  author: ["Cohen, Jacob"]
+  date: 1968
+  page-range: 213-220
+  parent:
+    type: periodical
+    title: { value: "Psychological Bulletin", verbatim: true }
+    volume: 70
+    issue: 4
+
+gemma4judge:
+  type: web
+  title: { value: "gemma-4-31B-it, 4-bit NF4 checkpoint (unsloth/gemma-4-31B-it-unsloth-bnb-4bit)", verbatim: true }
+  author: ["Google DeepMind", "Unsloth"]
+  date: 2026
+  url: https://huggingface.co/unsloth/gemma-4-31B-it-unsloth-bnb-4bit
