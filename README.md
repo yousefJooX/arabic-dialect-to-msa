@@ -5,9 +5,9 @@ Fine-tuning a decoder-only LLM to rewrite sentences from five Arabic city dialec
 ![Python](https://img.shields.io/badge/python-3.11-blue)
 ![Transformers](https://img.shields.io/badge/transformers-5.27-orange)
 ![PEFT](https://img.shields.io/badge/PEFT-LoRA-green)
-![Status](https://img.shields.io/badge/status-test%20results%20ready-brightgreen)
+![Status](https://img.shields.io/badge/status-complete-brightgreen)
 
-> Final project for the NLP course at Helwan National University (2026/2027).
+> Final project for the NLP course at Helwan National University (2026/2027). **Report: [`report/REPORT.pdf`](report/REPORT.pdf).**
 
 ## Key result
 
@@ -148,6 +148,24 @@ The validated judge then compared E1 and E2 on 200 other test sentences (40 per 
 
 **Meaning preservation is the same for both systems. The gain from SFT is the rewriting into MSA itself.** Zero-shot keeps the meaning mostly by leaving the sentence in dialect: 38% of its outputs are judged faithful but still dialectal. Counting only outputs that are both faithful and in MSA, E2 succeeds 2.7× as often. E2's remaining weakness is meaning drift, as the error analysis also shows.
 
+## Robustness to an unseen dialect (B2)
+
+E2's recipe was trained again on four cities only (36,000 pairs, **Rabat removed**), stopped after epoch 1 with the same schedule, on 2 × T4 with DDP and fp16 (effective batch 16), and tested on the full test split with identical decoding. The four seen cities are the control.
+
+| chrF++ (test) | Cairo | Beirut | Doha | Tunis | **Rabat** | Macro |
+|---|---:|---:|---:|---:|---:|---:|
+| E1 zero-shot | 30.10 | 24.64 | 28.75 | 20.00 | 23.30 | 25.36 |
+| E2, all 5 cities | 41.31 | 39.48 | 41.62 | 36.63 | 38.40 | 39.49 |
+| **LODO, no Rabat** | 42.45 | 40.97 | 42.79 | 36.93 | **34.31** | 39.49 |
+
+| Rabat only | chrF++ | BLEU | Dialect words left in output |
+|---|---:|---:|---:|
+| E1 zero-shot | 23.30 | 3.67 | 17.98% |
+| E2, all 5 cities | 38.40 | 17.54 | 0.54% |
+| LODO, no Rabat | 34.31 | 12.99 | 0.84% |
+
+**The rewriting skill transfers.** Without a single Rabat training pair, the model keeps **72.9%** of E2's Rabat gain over zero-shot, and it still writes MSA (0.84% dialect residue vs 17.98% zero-shot). **What does not transfer is Rabat's own vocabulary:** BLEU, a word-level metric, falls more than chrF++ (−26% vs −11% relative to E2). The seen cities score slightly higher than E2 (+1.0 on average), so removing Rabat did not hurt them; part of that shift may come from the different hardware and precision, and against it the cost of never seeing Rabat is about 5.1 chrF++.
+
 ## Repository structure
 
 ```
@@ -169,7 +187,8 @@ The validated judge then compared E1 and E2 on 200 other test sentences (40 per 
 │   ├── 06_sft_e2.ipynb              E2 training + per-epoch dev scoring
 │   ├── 07_test_eval.ipynb           E1 and E2 on the test split (Kaggle, 2 × T4 in parallel)
 │   ├── 08_llm_judge.ipynb           B1: Gemma 4 31B judge on 500 rows (Kaggle)
-│   └── 09_lodo_rab.ipynb            B2: leave-one-dialect-out without Rabat (Kaggle)
+│   ├── 09_lodo_rab.ipynb            B2: leave-one-dialect-out without Rabat (Kaggle, 2 × T4 DDP)
+│   └── 09_lodo_rab_sanity.ipynb     B2: 30-step speed and memory check before the full run
 ├── scripts/
 │   ├── eval_adapter.py              score a saved adapter with the same decoding
 │   ├── runpod_setup.sh              pinned environment on a fresh GPU pod
@@ -178,10 +197,12 @@ The validated judge then compared E1 and E2 on 200 other test sentences (40 per 
 │   ├── build_kaggle_kernel.py       bundle the package into a private Kaggle kernel
 │   ├── score_test.py                test scores for E0, E1, E2 + a 500-row dev reproduction check
 │   ├── error_analysis.py            residue, rare words, over-rewriting, noisy refs (aggregates only)
-│   └── score_judge.py               B1: judge vs human κ, then the judge's E1-vs-E2 comparison
+│   ├── score_judge.py               B1: judge vs human κ, then the judge's E1-vs-E2 comparison
+│   └── score_lodo.py                B2: LODO scores per city, Rabat gain kept, Rabat residue
 ├── tests/                           prompts, parser, metrics, SFT labels, judge (77 tests)
 ├── results/                         aggregate scores only (no dataset sentences)
-├── assets/figures/                  figures 1–5 (SVG + PNG)
+├── assets/figures/                  README figures 1–5 (SVG + PNG)
+├── report/                          report.typ (Typst source), REPORT.pdf, paper figures, references
 └── data/                            not tracked (see Data access)
 ```
 
@@ -223,6 +244,14 @@ python scripts/score_test.py                           # scores + dev reproducti
 python scripts/error_analysis.py --split test
 ```
 
+**7. Bonuses.** B1: `notebooks/08_llm_judge.ipynb` on Kaggle, then `python scripts/score_judge.py`. B2: `notebooks/09_lodo_rab.ipynb` on Kaggle (about 2 h on 2 × T4: 61 min training, 45 min test generation), then `python scripts/score_lodo.py`.
+
+**8. Report:**
+
+```bash
+uv run --no-project --with typst python report/build.py      # report/report.typ -> report/REPORT.pdf
+```
+
 The test run used fp16 on a T4, while E2's dev scores came from bf16 on an A40. On the same 500 dev rows, 87% of E2 outputs are identical across the two setups, with the same chrF++ (38.27 vs 38.02). For E1 (fp16 in both), 99.2% are identical.
 
 ## Roadmap
@@ -233,9 +262,9 @@ The test run used fp16 on a T4, while E2's dev scores came from bf16 on an A40. 
 - [x] Test-set evaluation of E0, E1 and E2 (one run, identical decoding)
 - [x] Human evaluation of 100 outputs, plus an LLM-as-judge validated against it (Cohen's κ = 0.925)
 - [ ] Jais-2-8B with the same pipeline (Arabic-centric vs multilingual)
-- [ ] Leave-one-dialect-out: generalisation to an unseen dialect
+- [x] Leave-one-dialect-out: generalisation to an unseen dialect (72.9% of the Rabat gain kept)
 - [x] Error analysis
-- [ ] Final report
+- [x] Final report ([`report/REPORT.pdf`](report/REPORT.pdf))
 
 ## Known limitations
 

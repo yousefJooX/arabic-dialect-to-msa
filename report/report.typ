@@ -117,7 +117,7 @@
     stat("39.5", "chrF++ on test (E2)", "+14.1 over the same model zero-shot", color: c-e2.darken(15%)),
     stat("62.5%", "faithful and MSA", "vs 23.5% zero-shot (validated judge)"),
     stat("0.925", "judge–human κ (quadratic)", "Gemma 4 31B vs 100 human ratings"),
-    stat("0.81%", "parameters trained", "33.0M LoRA weights on a 4.0B model", color: ink),
+    stat("73%", "of the gain on an unseen dialect", "Rabat never seen in fine-tuning (B2)", color: ink),
   )
   #v(0.8em)
   #block(width: 100%, inset: (x: 1.2cm))[
@@ -134,8 +134,9 @@
     which are furthest from MSA. A small human evaluation validates an LLM judge (quadratic κ = 0.925), which
     then shows *what* the gain consists of: meaning preservation is unchanged (3.80 vs 3.82 out of 5), but the
     share of outputs that are both faithful and actually in MSA rises from 23.5% to 62.5%. Error analysis
-    identifies confident substitution of rare content words as the main remaining failure. A
-    leave-one-dialect-out run tests transfer to a dialect never seen in fine-tuning.
+    identifies confident substitution of rare content words as the main remaining failure. Finally, a
+    leave-one-dialect-out run shows that the skill transfers: trained without any Rabat data, the model keeps
+    73% of the Rabat gain and still writes MSA, losing mainly Rabat-specific vocabulary.
   ]
   #v(0.3em)
   #line(length: 100%, stroke: 0.5pt + rule)
@@ -160,7 +161,8 @@ every system, and degenerate outputs are counted. Our contributions are:
   rare-word substitution for SFT (§7).
 - *B1:* a human evaluation of 100 outputs used to *validate* an LLM judge before using it, and a judge-based
   comparison showing that SFT does not preserve meaning better, it produces MSA where zero-shot does not (§8).
-- *B2:* a leave-one-dialect-out experiment that removes Rabat from training (§9).
+- *B2:* a leave-one-dialect-out experiment: with Rabat removed from training, 73% of the Rabat gain
+  survives, and the lost points are lexical, not leftover dialect (§9).
 
 #callout("Rubric map.")[
   #small[Task setup and data §3 · Model and adaptation §4 · Quantitative evaluation §5 ·
@@ -490,11 +492,12 @@ score exactly (39.26).
     [E2 training, 2 epochs + dev], [1× A40 48 GB], [72.6 min],
     [Test generation, E1 ∥ E2], [2× T4 16 GB], [28 / 45 min],
     [LLM judge, 500 rows (NF4)], [2× T4 16 GB], [96 min],
-    [B2 training, 1 epoch, DDP], [2× T4 16 GB], [≈ 65 min#super[†]],
+    [B2 training, 1 epoch, DDP], [2× T4 16 GB], [61 min],
+    [B2 test generation, cities split], [2× T4 16 GB], [27 / 18 min],
     bot-rule,
   ),
-  caption: [Compute. Peak memory: 30.0 GB (E2 training, A40), 10.5 GB per GPU (B2, T4). #super[†]Estimated
-    from a 30-step speed run (701 tokens/s).],
+  caption: [Compute. Peak memory: 30.0 GB (E2 training, A40) and 10.7 GB per GPU (B2 training, T4;
+    750 tokens/s).],
 ) <tab-compute>
 
 - *Seeds:* 42 for training, data sampling, the human-evaluation sample and the judge sample. Decoding is
@@ -644,18 +647,54 @@ We report the share of E2's Rabat gain that survives, $(text("LODO") - text("E1"
   table(columns: (1fr, auto, auto, auto, auto, auto, auto),
     align: (left, right, right, right, right, right, right),
     top-rule,
-    table.header([*chrF++*], [*CAI*], [*BEI*], [*DOH*], [*TUN*], [*RAB*], [*Macro*]),
+    table.header([*chrF++*], [*CAI*], [*BEI*], [*DOH*], [*TUN*], table.cell(fill: accent-soft)[*RAB*], [*Macro*]),
     mid-rule,
-    [E1], [30.10], [24.64], [28.75], [20.00], [*23.30*], [25.36],
-    [E2 (all 5)], [41.31], [39.48], [41.62], [36.63], [*38.40*], [39.49],
-    [LODO (no RAB)], [–], [–], [–], [–], [*–*], [–],
+    [E1], [30.10], [24.64], [28.75], [20.00], table.cell(fill: accent-soft)[23.30], [25.36],
+    [E2 (all 5)], [41.31], [39.48], [41.62], [36.63], table.cell(fill: accent-soft)[38.40], [39.49],
+    [*LODO*], [42.45], [40.97], [42.79], [36.93], table.cell(fill: accent-soft)[*34.31*], [39.49],
+    table.hline(stroke: 0.4pt + rule),
+    [#gray[LODO − E2]], [#gray[+1.14]], [#gray[+1.49]], [#gray[+1.17]], [#gray[+0.30]],
+    table.cell(fill: accent-soft)[*−4.09*], [#gray[0.00]],
     bot-rule,
   ),
-  caption: [Leave-one-dialect-out results. #text(fill: todo-edge.darken(30%))[Pending: the Kaggle run is
-    in progress.]],
+  caption: [Leave-one-dialect-out on the test split. Shaded: the held-out dialect. The four seen cities are
+    the control.],
 ) <tab-lodo>
 
-*Interpretation.* #text(fill: todo-edge.darken(30%))[To be written from `results/lodo_rab_summary.json`.]
+#figure(
+  image("figures/fig7_lodo.svg", width: 100%),
+  caption: [SFT without Rabat (hatched) matches or beats E2 on the four seen cities and keeps most of E2's
+    gain on Rabat, which it never saw.],
+) <fig-lodo>
+
+#figure(
+  table(columns: (1fr, auto, auto, auto, auto),
+    align: (left, right, right, right, right),
+    top-rule,
+    table.header([*Rabat (test, 2k)*], [*chrF++*], [*BLEU*], [*Residue*], [*Sent. w/ res.*]),
+    mid-rule,
+    [E1 zero-shot], [23.30], [3.67], [17.98%], [58.0%],
+    [E2 (all 5)], [38.40], [17.54], [0.54%], [3.3%],
+    [*LODO (no RAB)*], [*34.31*], [*12.99*], [*0.84%*], [*5.4%*],
+    bot-rule,
+  ),
+  caption: [Rabat in detail. Residue: share of output words that are copied dialect-only words (same
+    definition as Table #ref(<tab-errors>, supplement: none)).],
+) <tab-lodo-rab>
+
+*Interpretation.*
++ *The skill transfers.* On a dialect it never saw, the four-city model scores 34.3 chrF++, +11.0 over
+  zero-shot: *72.9% of E2's Rabat gain survives* without a single Rabat training pair.
++ *It still writes MSA.* Only 0.84% of its Rabat output words are copied dialect words, close to E2
+  (0.54%) and far from zero-shot (17.98%; Table #ref(<tab-lodo-rab>, supplement: none)). What transfers is
+  the act of rewriting into MSA, which zero-shot prompting does not achieve even on seen dialects.
++ *What is lost is vocabulary.* BLEU, a word-level metric, falls more than chrF++ (−26% vs −11% relative
+  to E2): without Rabat data the model has not learned Rabat-specific words, and it falls back on related
+  words, the same rare-word failure as in §7.
++ *Control.* The seen cities score slightly *higher* than E2 (+1.0 on average), so removing Rabat did not
+  hurt them; part of this shift may come from the different hardware and precision. Measured against the
+  shift, the cost of never seeing Rabat is ≈ 5.1 chrF++. Tunis, the other Maghrebi dialect, gains the least
+  (+0.3), which is consistent with Rabat data helping Tunis in E2; one run cannot confirm this.
 
 // =====================================================================
 = Limitations and contamination
@@ -667,6 +706,7 @@ We report the share of E2's Rabat gain that survives, $(text("LODO") - text("E1"
   MADAR is travel-domain only, so results may not transfer to e.g. social media.
 - *One human rater.* The human evaluation has a single annotator, the author; the dialect-residue half of
   the judge is not validated.
+- *One held-out dialect.* B2 holds out Rabat only, in one run; other dialects may transfer differently.
 - *No sampling variance.* Decoding is greedy, so there is one run per system; training was repeated once
   with identical results.
 
@@ -678,7 +718,9 @@ A 4B decoder-only model fine-tuned with LoRA on 45k MADAR pairs rewrites five ci
 dialects furthest from MSA. A human-validated LLM judge shows what the gain consists of: SFT does not
 preserve meaning better, it actually produces MSA where the zero-shot model leaves dialect. The main
 remaining error is confident substitution of rare content words, which calls for broader lexical coverage
-rather than longer training.
+rather than longer training. Leaving Rabat out of training shows that the rewriting skill itself transfers
+to an unseen dialect (73% of the gain kept, almost no dialect residue); what does not transfer is the
+dialect's own vocabulary.
 
 #v(0.6em)
 #set par(justify: false)

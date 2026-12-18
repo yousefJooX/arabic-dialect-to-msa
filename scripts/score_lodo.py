@@ -17,10 +17,12 @@ from pathlib import Path
 import pandas as pd
 
 from dialect_msa.metrics import evaluate_by_city, signatures
+from error_analysis import residue_words, words   # same residue definition as Section 7 (scripts/ on sys.path)
 
 DATA = Path("data/processed")
 RESULTS = Path("results")
 LODO_OUT = RESULTS / "preds" / "lodo_rab"
+TEST_PREDS = RESULTS / "preds" / "kaggle_test_v1"   # E1 / E2 test predictions (notebook 07)
 HELD_OUT = "RAB"
 
 
@@ -35,6 +37,28 @@ def align(gold: pd.DataFrame, predictions: pd.DataFrame) -> list[str]:
     if merged["hyp"].isna().any() or len(predictions) != len(gold):
         raise ValueError(f"predictions do not cover the {len(gold)} gold rows exactly")
     return merged["hyp"].tolist()
+
+
+def residue(test: pd.DataFrame, hyps: dict[str, list[str]], city: str) -> dict:
+    """Dialect words copied into the output, on one city's test rows, for each system.
+
+    dialect_vocab = words in training sources (all 5 cities) that never occur in training references.
+    """
+    train = read_jsonl(DATA / "train.jsonl")
+    msa_vocab = {w for ref in train["ref"] for w in words(ref)}
+    dialect_vocab = {w for src in train["src"] for w in words(src)} - msa_vocab
+    mask = (test["city"] == city).tolist()
+    src = test.loc[mask, "src"].tolist()
+    table = {}
+    for system, all_hyps in hyps.items():
+        hyp = [h for h, keep in zip(all_hyps, mask) if keep]
+        found = [residue_words(s, h, dialect_vocab) for s, h in zip(src, hyp)]
+        hyp_words = sum(len(words(h)) for h in hyp)
+        table[system] = {
+            "residue_words_%": round(100 * sum(map(len, found)) / max(hyp_words, 1), 2),
+            "sentences_with_residue_%": round(100 * sum(map(bool, found)) / len(found), 2),
+        }
+    return table
 
 
 def main() -> None:
@@ -58,22 +82,30 @@ def main() -> None:
     rab = chrf.loc[HELD_OUT]
     gain_kept = (rab["lodo_no_rab"] - rab["e1_zeroshot"]) / (rab["e2_all_cities"] - rab["e1_zeroshot"])
 
+    systems = {"e1_zeroshot": align(test, read_jsonl(TEST_PREDS / "e1_test_predictions.jsonl")),
+               "e2_all_cities": align(test, read_jsonl(TEST_PREDS / "e2_test_predictions.jsonl")),
+               "lodo_no_rab": hyps}
+    rab_residue = residue(test, systems, HELD_OUT)
+    seen_shift = chrf.drop(index=[HELD_OUT, "macro"])["lodo_minus_e2"].mean()
+
     train = json.loads((LODO_OUT / "lodo_rab" / "train_summary.json").read_text())
     summary = {
         "held_out": HELD_OUT,
         "chrf++_test": chrf.to_dict(orient="index"),
         "rab_gain_kept_%": round(100 * gain_kept, 1),
-        "seen_cities_mean_lodo_minus_e2": round(
-            chrf.drop(index=[HELD_OUT, "macro"])["lodo_minus_e2"].mean(), 2),
+        "seen_cities_mean_lodo_minus_e2": round(seen_shift, 2),
+        "rab_drop_vs_e2_after_seen_city_shift": round(rab["lodo_no_rab"] - rab["e2_all_cities"] - seen_shift, 2),
+        "rab_residue": rab_residue,
         "lodo_macro": table.loc["macro"].to_dict(),
         "lodo_rab": table.loc[HELD_OUT].to_dict(),
         "training": {k: train.get(k) for k in [
-            "train_rows", "gpus", "micro_batch", "accumulation", "steps", "train_seconds",
+            "train_rows", "gpus", "micro_batch", "accumulation", "effective_batch", "steps", "train_seconds",
             "tokens_per_second", "peak_gpu_memory_gb", "lora_dtypes"]},
         "signatures": signatures(),
     }
     print(chrf.to_string())
-    print(f"RAB gain kept: {summary['rab_gain_kept_%']}%")
+    print(f"RAB gain kept: {summary['rab_gain_kept_%']}%   seen-city shift: {seen_shift:+.2f}")
+    print("RAB residue:", json.dumps(rab_residue))
     (RESULTS / "lodo_rab_summary.json").write_text(json.dumps(summary, indent=2, ensure_ascii=False))
 
 

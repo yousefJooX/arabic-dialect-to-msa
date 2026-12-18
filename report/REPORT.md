@@ -190,15 +190,21 @@ Meaning preservation is the same for both systems, so the chrF++ gain is not "be
 
 **Setup.** E2's recipe trained on four cities only (36,000 pairs; **Rabat removed**), stopped after epoch 1 with the same learning-rate schedule as E2. It ran on 2× T4 (Kaggle) with DDP, fp16 and gradient checkpointing. It was tested on the full test split with identical decoding. The four seen cities serve as the control for the different hardware and precision.
 
-**Results.** *PENDING — the Kaggle run is in progress. To be filled from `results/lodo_rab_test.csv`.*
+**Results (test, chrF++).**
 
 | chrF++ (test) | Cairo | Beirut | Doha | Tunis | **Rabat** | Macro |
 |---|---:|---:|---:|---:|---:|---:|
 | E1 zero-shot | 30.10 | 24.64 | 28.75 | 20.00 | **23.30** | 25.36 |
 | E2 trained on all 5 | 41.31 | 39.48 | 41.62 | 36.63 | **38.40** | 39.49 |
-| LODO trained without Rabat | – | – | – | – | **–** | – |
+| LODO trained without Rabat | 42.45 | 40.97 | 42.79 | 36.93 | **34.31** | 39.49 |
 
-**Interpretation.** *To be written after the run.*
+On Rabat: BLEU E1 3.67, E2 17.54, LODO 12.99; dialect words left in the output E1 17.98%, E2 0.54%, LODO 0.84%.
+
+**Interpretation.**
+1. *The skill transfers.* Without a single Rabat training pair, LODO scores +11.0 over zero-shot on Rabat: 72.9% of E2's Rabat gain survives.
+2. *It still writes MSA.* Its dialect residue on Rabat (0.84%) is close to E2's and far from zero-shot's.
+3. *What is lost is vocabulary.* BLEU falls more than chrF++ (−26% vs −11% relative to E2): the model has not learned Rabat-specific words.
+4. *Control.* The seen cities score +1.0 above E2 on average, so removing Rabat did not hurt them; part of this may come from the different hardware and precision. Against this shift, never seeing Rabat costs about 5.1 chrF++. Tunis gains the least (+0.3), consistent with Rabat data helping Tunis in E2; one run cannot confirm this.
 
 ## 9. Limitations and contamination
 
