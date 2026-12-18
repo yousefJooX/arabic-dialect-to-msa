@@ -238,3 +238,6 @@ adapters/
 results/preds/
 wandb/
 docs/
+
+# Generated Kaggle kernel bundles (rebuild with scripts/build_kaggle_kernel.py)
+kaggle/

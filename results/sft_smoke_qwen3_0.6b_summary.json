@@ -1,0 +1,63 @@
+{
+  "model": "Qwen/Qwen3-0.6B",
+  "gpu": "Tesla T4",
+  "versions": {
+    "torch": "2.11.0+cu130",
+    "transformers": "5.20.2",
+    "peft": "0.21.2"
+  },
+  "train_rows": 2000,
+  "eval_rows": 50,
+  "lora": {
+    "rank": 16,
+    "alpha": 32,
+    "dropout": 0.05,
+    "targets": [
+      "q_proj",
+      "k_proj",
+      "v_proj",
+      "o_proj",
+      "gate_proj",
+      "up_proj",
+      "down_proj"
+    ]
+  },
+  "trainable_params": 10092544,
+  "trainable_percent": 1.67,
+  "learning_rate": 0.0002,
+  "batch_size": 4,
+  "gradient_accumulation": 4,
+  "epochs": 1,
+  "total_tokens": 155989,
+  "answer_tokens": 33015,
+  "train_seconds": 146.8,
+  "tokens_per_second": 1062.8,
+  "peak_gpu_memory_gb": 8.38,
+  "train_losses": [
+    3.8824,
+    2.6407,
+    2.3624,
+    2.2202,
+    2.2068,
+    1.9005,
+    1.8393,
+    1.8497,
+    1.767,
+    1.71,
+    1.6223,
+    1.6314
+  ],
+  "eval_loss_before": 4.895,
+  "eval_loss_after": 2.1578,
+  "before_prompt": "zero-shot, enable_thinking=False",
+  "scores_before": {
+    "bleu": 1.24,
+    "chrf++": 14.49
+  },
+  "scores_after": {
+    "bleu": 9.68,
+    "chrf++": 26.95
+  },
+  "hit_max_before": 0.0,
+  "hit_max_after": 2.0
+}
