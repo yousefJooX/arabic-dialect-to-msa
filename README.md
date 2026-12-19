@@ -288,16 +288,4 @@ To reproduce:
 
 Developed with AI coding assistants (Claude Code and OpenAI Codex) for implementation help and code review. Experimental design, data decisions and result checks were done by the author.
 
-## Citation
 
-If you use MADAR, please cite:
-
-```bibtex
-@inproceedings{bouamor-etal-2018-madar,
-  title     = {The {MADAR} {A}rabic Dialect Corpus and Lexicon},
-  author    = {Bouamor, Houda and Habash, Nizar and Salameh, Mohammad and Zaghouani, Wajdi and Rambow, Owen and Abdulrahim, Dana and Obeid, Ossama and Khalifa, Salam and Eryani, Fadhl and Erdmann, Alexander and Oflazer, Kemal},
-  booktitle = {Proceedings of the Eleventh International Conference on Language Resources and Evaluation (LREC 2018)},
-  year      = {2018},
-  address   = {Miyazaki, Japan}
-}
-```
