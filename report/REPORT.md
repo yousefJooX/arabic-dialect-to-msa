@@ -149,9 +149,7 @@ All scores are on **raw text** with sacreBLEU defaults, per city and as a **macr
 
 ### Individual: a concrete error I encountered
 
-*(Joox: rewrite this paragraph in your own words; the facts are from your ratings.)*
-
-While rating 100 E2 test outputs by hand, the error I found most often was **meaning drift through content-word substitution**: in about 25 of my 62 notes, E2 produced fluent, correct MSA but replaced a noun or verb with a different, more frequent one. Examples: *fork → room key*, *engine → brakes*, *the weather → the terrain*. These outputs look perfect to someone who does not read the source, which makes this error more dangerous than leftover dialect. The error-analysis numbers explain it: for reference words never seen in training, the fine-tuned model recovers fewer words than the zero-shot model, because SFT teaches it MADAR's frequent vocabulary and it falls back on that vocabulary when unsure. A fix would need more lexical coverage (more diverse training data, or a dialect lexicon in the prompt), not more epochs: epoch 2 already overfitted.
+While rating 100 E2 test outputs by hand, the error I noticed most was that the model **replaces rare words with other, more common words**. The output is fluent, correct MSA, so it looks right, but the meaning has changed. In my notes, a fork became a room key (Rabat), an engine became the brakes (Tunis) and a knife became a key (Doha). This is worse than leaving a dialect word in the output, because a reader who does not see the source cannot tell that anything is wrong. The error analysis explains why it happens: fine-tuning taught the model MADAR's frequent vocabulary, so when it meets a word it never saw in training, it falls back on a word it knows. For reference words never seen in training, E2 recovers fewer of them than the zero-shot model (9.0% vs 11.1%). More epochs would not fix this, since epoch 2 already overfitted. The model needs more lexical coverage, for example more varied training data or a dialect lexicon in the prompt.
 
 ## 7. B1 — Improved evaluation: human ratings and a validated LLM judge (bonus: 2)
 

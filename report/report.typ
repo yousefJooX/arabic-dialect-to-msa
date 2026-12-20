@@ -565,21 +565,16 @@ also appears on dev.
 ) <fig-errors>
 
 == Individual: a concrete error I encountered
-#block(width: 100%, fill: todo-fill, stroke: (left: 2.2pt + todo-edge), inset: (x: 8pt, y: 6pt),
-  radius: (right: 3pt))[
-  #text(8.4pt, weight: "bold", fill: todo-edge.darken(30%))[DRAFT · the author must rewrite this paragraph
-    in his own words before submission; the facts come from his ratings.]
-  #v(0.2em)
-  While rating 100 E2 test outputs by hand, the error I found most often was *meaning drift through
-  content-word substitution*: in about 25 of my 62 notes, E2 produced fluent, correct MSA but replaced a
-  noun or verb with a different, more frequent one (_fork → room key_, _engine → brakes_, _the weather → the
-  terrain_). These outputs look perfect to anyone who does not read the source, which makes this error more
-  dangerous than leftover dialect. The error analysis explains it: for reference words never seen in
-  training, the fine-tuned model recovers fewer words than the zero-shot model, because SFT teaches it
-  MADAR's frequent vocabulary and it falls back on that vocabulary when unsure. A fix needs more lexical
-  coverage (more diverse data, or a dialect lexicon in the prompt), not more epochs: epoch 2 already
-  overfitted.
-]
+While rating 100 E2 test outputs by hand, the error I noticed most was that the model *replaces rare
+words with other, more common words*. The output is fluent, correct MSA, so it looks right, but the
+meaning has changed. In my notes, a fork became a room key (Rabat), an engine became the brakes (Tunis)
+and a knife became a key (Doha). This is worse than leaving a dialect word in the output, because a reader
+who does not see the source cannot tell that anything is wrong. The error analysis explains why it
+happens: fine-tuning taught the model MADAR's frequent vocabulary, so when it meets a word it never saw in
+training, it falls back on a word it knows. For reference words never seen in training, E2 recovers fewer
+of them than the zero-shot model (9.0% vs 11.1%). More epochs would not fix this, since epoch 2 already
+overfitted. The model needs more lexical coverage, for example more varied training data or a dialect
+lexicon in the prompt.
 
 // =====================================================================
 = B1: Human evaluation and a validated LLM judge
